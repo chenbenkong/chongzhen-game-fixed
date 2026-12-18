@@ -15,6 +15,7 @@ import { type LegacyPerkId } from './data/legacy'
 import { setAchievementData } from './types/achievement'
 import { DifficultyLevel, loadDifficulty, saveDifficulty } from './types/difficulty'
 import { detectMobileMode } from './mobile/detect'
+import { fetchMe, probeCloudApi, subscribeCloudUser, type CloudUser } from './services/cloud'
 
 /**
  * 游戏主界面（引擎 + 全部事件数据）**懒加载**。
@@ -60,6 +61,8 @@ const SaveSlotsModal = lazy(() => import('./components/SaveSlotsModal'))
 const AchievementPanel = lazy(() => import('./components/AchievementPanel'))
 const EndingCodex = lazy(() => import('./components/EndingCodex'))
 const TutorialModal = lazy(() => import('./components/TutorialModal'))
+const AccountModal = lazy(() => import('./components/AccountModal'))
+const LeaderboardModal = lazy(() => import('./components/LeaderboardModal'))
 
 type GamePhase = 'title' | 'name-input' | 'origin-select' | 'legacy-select' | 'career-select' | 'playing'
 
@@ -94,9 +97,27 @@ function App() {
   // 教程弹窗状态
   const [showTutorial, setShowTutorial] = useState(false)
 
+  // 云端账号 / 排行榜弹窗
+  const [cloudUser, setCloudUser] = useState<CloudUser | null>(null)
+  // 纯静态部署（GitHub Pages）没有 /api，不显示云端入口
+  const [cloudAvailable, setCloudAvailable] = useState(false)
+  const [isAccountOpen, setIsAccountOpen] = useState(false)
+  const [isLeaderboardOpen, setIsLeaderboardOpen] = useState(false)
+  // 云端存档导入本地后递增，驱动标题屏的自动存档摘要刷新
+  const [archiveVersion, setArchiveVersion] = useState(0)
+
   // 通知 index.html 移除启动占位层（必须在这里：懒加载的 App 真正挂载后才算就绪）
   useEffect(() => {
     window.dispatchEvent(new Event('app-ready'))
+  }, [])
+
+  // 查询登录态，并订阅账号变化（登录/注册/退出时更新标题屏按钮）
+  useEffect(() => {
+    let active = true
+    probeCloudApi().then(ok => { if (active) setCloudAvailable(ok) })
+    fetchMe().then(u => { if (active) setCloudUser(u) })
+    const unsubscribe = subscribeCloudUser(u => { if (active) setCloudUser(u) })
+    return () => { active = false; unsubscribe() }
   }, [])
 
   /**
@@ -296,6 +317,10 @@ function App() {
             onOpenTutorial={() => setShowTutorial(true)}
             difficulty={difficulty}
             onDifficultyChange={handleDifficultyChange}
+            cloudUser={cloudUser}
+            onOpenAccount={cloudAvailable ? () => setIsAccountOpen(true) : undefined}
+            onOpenLeaderboard={cloudAvailable ? () => setIsLeaderboardOpen(true) : undefined}
+            archiveVersion={archiveVersion}
           />
         )}
 
@@ -406,6 +431,28 @@ function App() {
         {isCodexOpen && (
           <Suspense fallback={null}>
             <EndingCodex isOpen={isCodexOpen} onClose={() => setIsCodexOpen(false)} />
+          </Suspense>
+        )}
+
+        {/* 云端账号 */}
+        {isAccountOpen && (
+          <Suspense fallback={null}>
+            <AccountModal
+              isOpen={isAccountOpen}
+              onClose={() => setIsAccountOpen(false)}
+              onUserChange={setCloudUser}
+              onSavesChanged={() => setArchiveVersion(v => v + 1)}
+            />
+          </Suspense>
+        )}
+
+        {/* 排行榜 */}
+        {isLeaderboardOpen && (
+          <Suspense fallback={null}>
+            <LeaderboardModal
+              isOpen={isLeaderboardOpen}
+              onClose={() => setIsLeaderboardOpen(false)}
+            />
           </Suspense>
         )}
 

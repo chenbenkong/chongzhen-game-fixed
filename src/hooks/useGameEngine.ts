@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Character, GameStateValues, OriginType, DegreeType, Attributes, LifeRecord, LifeSummary, PlayerFaction, HiddenAttributes, HIDDEN_DEFAULTS, normalizeHidden, CareerGoalId } from '../types/game'
 import { GameEvent, EventChoice, AppliedChoiceEffects } from '../types/event'
 import { SaveData, PlayerStats, createEmptyPlayerStats, normalizePlayerStats, saveSaveSlot, loadSaveSlot, saveAutosaveDetailed, loadAutosave, deleteAutosave, normalizeLegacyGameState, autosaveFingerprint } from '../types/save'
+import { syncSaveSlotToCloud } from '../services/cloud'
 import { checkAndUnlockAchievements, loadAchievements, Achievement, AchievementContext } from '../types/achievement'
 import { DifficultyLevel, getDifficultyConfig } from '../types/difficulty'
 import { getGameEvents, eventDataCovers, whenEventDataReady, subscribeEventData, startEventDataLoad } from '../data/events/store'
@@ -2287,6 +2288,8 @@ export function useGameEngine(props: UseGameEngineProps) {
     if (ok) {
       playerStatsRef.current = statsForSave
       setPlayerStats(statsForSave)
+      // 顺手推到云端（未登录/静态部署时 no-op，绝不阻塞或打断游戏）
+      void syncSaveSlotToCloud(slotId, saveData)
     }
     setIsSaveSlotsOpen(false)
     if (ok) {
@@ -2937,6 +2940,8 @@ export function useGameEngine(props: UseGameEngineProps) {
         })
       }
       setLastAutosaveFingerprint(fingerprint)
+      // 顺手推到云端（未登录/静态部署时 no-op，绝不阻塞或打断游戏）
+      void syncSaveSlotToCloud('auto', data)
       autosaveTimerRef.current = null
     }, 400)
 

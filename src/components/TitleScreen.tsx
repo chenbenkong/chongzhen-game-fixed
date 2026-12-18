@@ -24,6 +24,12 @@ export interface TitleScreenProps {
   difficulty: DifficultyLevel
   onDifficultyChange: (difficulty: DifficultyLevel) => void
   loadSaveData?: SaveData
+  /** 云端账号显示名；未登录为 null。为空时不显示云端入口 */
+  cloudUser?: { displayName: string } | null
+  onOpenAccount?: () => void
+  onOpenLeaderboard?: () => void
+  /** 本地存档变动计数：云端导入后递增，驱动自动存档摘要刷新 */
+  archiveVersion?: number
 }
 
 function TitleScreenImpl({
@@ -34,10 +40,15 @@ function TitleScreenImpl({
   onOpenCodex,
   onOpenTutorial,
   difficulty,
-  onDifficultyChange
+  onDifficultyChange,
+  cloudUser,
+  onOpenAccount,
+  onOpenLeaderboard,
+  archiveVersion
 }: TitleScreenProps) {
   // 自动存档摘要只解析一次；继续按钮与「生涯档案」条共用同一份。
-  const autosaveArchive = useMemo(() => getAutosaveArchive(), [])
+  // archiveVersion 变化（云端导入存档）时重新读取。
+  const autosaveArchive = useMemo(() => getAutosaveArchive(), [archiveVersion])
   const autosavePreview = autosaveArchive?.preview ?? null
 
   const currentDifficulty: DifficultyConfig = DIFFICULTY_CONFIGS[difficulty]
@@ -156,6 +167,21 @@ function TitleScreenImpl({
 
       {/* 成就 + 图鉴 + 帮助 */}
       <nav className="title-corner-buttons" aria-label="附加功能">
+        {onOpenAccount && (
+          <button
+            type="button"
+            className="title-follow-btn"
+            onClick={onOpenAccount}
+            title={cloudUser ? `已登录：${cloudUser.displayName}` : '登录或注册云端账号'}
+          >
+            {cloudUser ? '云 端' : '登 录'}
+          </button>
+        )}
+        {onOpenLeaderboard && (
+          <button type="button" className="title-follow-btn" onClick={onOpenLeaderboard}>
+            排 行
+          </button>
+        )}
         <button type="button" className="title-follow-btn" onClick={onOpenAchievements}>
           成 就
         </button>

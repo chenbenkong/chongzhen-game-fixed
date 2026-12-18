@@ -1,0 +1,11 @@
+name = "chongzhen-cloud"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./dist"
+
+# 首次部署前执行 `npx wrangler d1 create chongzhen-db`，
+# 把输出的 database_id 填到下面（本地开发用占位 id 也能跑）。
+[[d1_databases]]
+binding = "DB"
+database_name = "chongzhen-db"
+database_id = "224972e2-f525-414c-8c29-7c60d7920b85"
+migrations_dir = "migrations"

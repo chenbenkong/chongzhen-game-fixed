@@ -26,6 +26,7 @@ import { getSeason, toMingEraYear } from '../utils/endingSystem'
 import { LEGACY_PERKS, type LegacyPerkId } from '../data/legacy'
 import { careerGoalStatus } from '../data/careerGoals'
 import { useAnnualChronicle } from '../hooks/useAnnualChronicle'
+import { submitRun } from '../services/cloud'
 
 import './GameScreen.css'
 
@@ -128,6 +129,7 @@ function GameScreen(props: GameScreenProps) {
     confirmResign,
     cancelResign,
     getCurrentStoryline,
+    getEndingType,
     generateLifeSummary
   } = useGameEngine(props)
 
@@ -143,6 +145,21 @@ function GameScreen(props: GameScreenProps) {
     character,
     gameState
   )
+
+  // 结局时把本局成绩提交到云端排行榜（未登录/静态部署直接 no-op；同一局 runKey 用 INSERT OR IGNORE 去重）
+  useEffect(() => {
+    if (!isGameOver || !currentEvent || !character || !gameState) return
+    const endingType = getEndingType(currentEvent)
+    void submitRun({
+      runKey: `${character.name || '无名氏'}-${gameState.currentYear}-${gameState.currentMonth}-${currentEvent.id}`,
+      meritScore,
+      endingType,
+      playerName: character.name || '无名氏',
+      finalRank: character.rank || '',
+      year: gameState.currentYear,
+      difficulty: props.difficulty
+    })
+  }, [isGameOver, currentEvent, character, gameState, meritScore, getEndingType, props.difficulty])
 
   const { chronicle, dismiss: dismissChronicle } = useAnnualChronicle({
     gameState,

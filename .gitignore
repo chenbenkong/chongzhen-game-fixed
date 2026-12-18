@@ -101,6 +101,11 @@ tests/.cache/
 # 端到端 / 布局测试的截图输出：是测试产物而非交付物，且体积达十几 MB
 tests/screenshots/
 
+# --- Cloudflare / cloud dev scratch ---
+.wrangler/
+.tmp/
+playwright-screens/
+
 # --- GitHub CLI local config ---
 .gh-config/
 commit_msg.txt
