@@ -2,12 +2,9 @@
 
 本改造保留原有 GitHub Pages 纯静态部署——未登录时游戏完全按原样在本地存储运行，云端功能只是渐进增强。
 
-**当前线上地址：<https://chongzhen-cloud.pages.dev>**（2026-12-18 已部署，D1 数据库 `chongzhen-db`，id `224972e2-f525-414c-8c29-7c60d7920b85`，已建表）。后续改代码后的重新发布只需两步：
+**当前线上地址：<https://chongzhen-cloud-81d.pages.dev>**（2026-12-18 已部署，D1 数据库 `chongzhen-db`，id `224972e2-f525-414c-8c29-7c60d7920b85`，已建表）。
 
-```bash
-npm run build
-npx wrangler pages deploy dist --project-name chongzhen-cloud --branch main
-```
+Cloudflare Pages 项目 `chongzhen-cloud` 已连接 GitHub 仓库 `chenbenkong/chongzhen-game-fixed` 的 `main` 分支：**后续改代码只需 commit 并 push 到 `main`，Cloudflare 会自动构建并发布**（构建命令 `npm run build`，输出目录 `dist`，Node 24，已绑定 D1 `DB`）。也可在 Cloudflare Dashboard 的 Deployments 里查看构建日志或手动 Retry deployment。
 
 ## 架构
 
@@ -34,7 +31,7 @@ npx wrangler pages deploy dist --project-name chongzhen-cloud --branch main
 | POST | `/api/auth/logout` | 否 | 退出并清 Cookie |
 | GET | `/api/auth/me` | 否 | 返回 `{user}` 或 `{user:null}` |
 | GET | `/api/saves` | 是 | 云端存档摘要列表 |
-| GET/PUT/DELETE | `/api/saves/:slot` | 是 | slot 为 `auto`/`1`/`2`/`3`；PUT body `{data}`，上限 1.5M 字符 |
+| GET/PUT/DELETE | `/api/saves/:slot` | 是 | slot 为 `auto`/`1`/`2`/`3`；PUT body `{data}`，上限 1.9M UTF-8 字节 |
 | POST | `/api/runs` | 是 | 提交一局成绩（账号 + runKey 幂等） |
 | GET | `/api/runs/leaderboard` | 否 | 公开排行榜（`?limit=` 默认 50，上限 100） |
 | GET | `/api/runs/mine` | 是 | 我的最近 20 局 |
@@ -68,16 +65,15 @@ npx wrangler d1 create chongzhen-db
 # 3. 在线上 D1 建表
 npx wrangler d1 execute chongzhen-db --remote --file=migrations/0001_init.sql
 
-# 4. 创建 Pages 项目并部署（首次会询问项目名，填 chongzhen-cloud）
-npx wrangler pages project create chongzhen-cloud --production-branch main
-npx wrangler pages deploy dist --project-name chongzhen-cloud
+# 4. 在 Cloudflare Dashboard → Workers & Pages → Create → Pages → 连接 Git 仓库（推荐）
+#    仓库选 chenbenkong/chongzhen-game-fixed，生产分支 main，构建命令 npm run build，输出目录 dist
+#    然后在项目 Settings → Bindings 添加 D1 绑定：变量名 DB，数据库选 chongzhen-db
+#    （也可用 API POST /pages/projects 创建 Git 关联项目，见仓库提交历史中的 cutover 脚本）
 ```
 
-也可以把仓库推到 GitHub 后在 Cloudflare Dashboard → Workers & Pages → Create → Pages → 连接 Git 仓库，
-构建命令 `npm run build`，输出目录 `dist`，然后在项目的 Settings → Bindings 添加 D1 绑定：
-变量名 `DB`，数据库选 `chongzhen-db`。两种方式二选一即可，Dashboard 方式每次 push 自动部署。
+> 本项目当前是 Git 关联项目：直接 `wrangler pages deploy` 适用于 Direct Upload 项目，Git 关联项目请以 push 到 `main` 触发自动构建为准。
 
-部署完成后访问 `https://<project>.pages.dev`，标题屏底部会出现「登录 / 排行」按钮；`/api/health` 返回 `{"ok":true}` 即后端生效。
+部署完成后访问 `https://chongzhen-cloud-81d.pages.dev`，标题屏底部会出现「登录 / 排行」按钮；`/api/health` 返回 `{"ok":true,"service":"chongzhen-cloud"}` 即后端生效。
 
 ## 配置要点
 
